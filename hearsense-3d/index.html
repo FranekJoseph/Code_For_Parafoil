@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HearSense · Interactive 3D Model</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%23070b12'/%3E%3Cpath d='M16 4a12 12 0 000 24z' fill='%2335d0ba'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="./styles.css" />
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <!-- 3D canvas mounts here -->
+    <div id="viewport">
+      <div id="loading">
+        <div class="spinner"></div>
+        <p>Loading HearSense 3D model…</p>
+        <small>Building the wearable geometry</small>
+      </div>
+      <div id="hover-label" class="hover-label" hidden></div>
+    </div>
+
+    <!-- ===================== LEFT: TITLE + LEGEND ===================== -->
+    <header id="brandbar">
+      <div class="brand">
+        <span class="logo">◑</span>
+        <div>
+          <h1>HearSense</h1>
+          <p>Directional Sound-to-Touch · Interactive 3D Preview</p>
+        </div>
+      </div>
+      <nav class="scene-tabs" id="scene-tabs">
+        <button data-focus="overview" class="active">Full System</button>
+        <button data-focus="head">Ear Array + Neckband</button>
+        <button data-focus="wrist">Haptic Wristband</button>
+        <button data-focus="glasses">AR Glasses</button>
+      </nav>
+    </header>
+
+    <!-- ===================== RIGHT: CONTROL PANEL ===================== -->
+    <aside id="panel">
+      <section class="card">
+        <h2>Live Directional Demo</h2>
+        <p class="muted">Drag the dial to move an environmental sound around the wearer. The 4-mic array estimates its direction; the wrist renders it through phantom-sensation haptics.</p>
+
+        <div class="dial-wrap">
+          <canvas id="dial" width="240" height="240"></canvas>
+        </div>
+
+        <div class="readout-grid">
+          <div class="readout"><span class="lbl">Azimuth</span><span class="val" id="ro-azimuth">45°</span></div>
+          <div class="readout"><span class="lbl">Hemisphere</span><span class="val" id="ro-fb">front</span></div>
+          <div class="readout"><span class="lbl">Confidence</span><span class="val" id="ro-conf">0.87</span></div>
+          <div class="readout"><span class="lbl">Sound→wrist</span><span class="val" id="ro-latency">82 ms</span></div>
+        </div>
+
+        <label class="field">
+          <span>Sound category (tacton)</span>
+          <select id="sel-pattern">
+            <option value="0">P0 · Speech — soft pulse</option>
+            <option value="1" selected>P1 · Alert — double-buzz</option>
+            <option value="2">P2 · Urgent — triple-buzz</option>
+            <option value="3">P3 · Environmental — single tap</option>
+            <option value="4">P4 · Name called — ramp-up</option>
+          </select>
+        </label>
+
+        <div class="btn-row">
+          <button id="btn-play" class="primary">▶ Play pattern</button>
+          <button id="btn-auto">⟳ Orbit sound</button>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>Wrist Motors <span class="chip">phantom sensation</span></h2>
+        <p class="muted">Israr–Poupyrev energy model: adjacent motors share the signal as <code>A = √(1−β)·Aᵥ</code>, <code>B = √β·Aᵥ</code>, placing a single felt source between them.</p>
+        <div class="motors" id="motor-bars"></div>
+      </section>
+
+      <section class="card">
+        <h2>Signal Pipeline</h2>
+        <ul class="pipeline" id="pipeline">
+          <li data-stage="mic"><b>4× ICS-43434 mics</b><span>capture · 48 kHz</span></li>
+          <li data-stage="doa"><b>GCC-PHAT DOA</b><span>azimuth + front/back</span></li>
+          <li data-stage="cls"><b>EfficientAT classify</b><span>sound → tacton</span></li>
+          <li data-stage="ble"><b>BLE → nRF52840</b><span>7.5–15 ms</span></li>
+          <li data-stage="hap"><b>4× DRV2603 → LRA</b><span>174 Hz haptic</span></li>
+        </ul>
+      </section>
+
+      <section class="card">
+        <h2>View Options</h2>
+        <div class="toggles">
+          <label><input type="checkbox" id="tg-labels" checked /> Component labels</label>
+          <label><input type="checkbox" id="tg-explode" /> Exploded view</label>
+          <label><input type="checkbox" id="tg-waves" checked /> Sound waves</label>
+          <label><input type="checkbox" id="tg-flow" checked /> Signal packets</label>
+          <label><input type="checkbox" id="tg-rotate" /> Auto-rotate scene</label>
+        </div>
+      </section>
+
+      <section class="card" id="inspector" hidden>
+        <h2 id="insp-title">Component</h2>
+        <p class="muted" id="insp-body"></p>
+        <dl id="insp-specs"></dl>
+      </section>
+
+      <footer class="foot">
+        <span>Drag&nbsp;to&nbsp;orbit · scroll&nbsp;to&nbsp;zoom · click&nbsp;a&nbsp;part</span>
+      </footer>
+    </aside>
+  </div>
+
+  <div id="webgl-error" hidden>
+    <div class="err-box">
+      <h2>Could not start the 3D view</h2>
+      <p>This preview needs WebGL and internet access to load the three.js engine from a CDN. If you're viewing this offline, connect to the network and reload.</p>
+    </div>
+  </div>
+
+  <script type="module" src="./main.js"></script>
+</body>
+</html>
